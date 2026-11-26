@@ -14,9 +14,11 @@ import {
   ElDialog,
   ElLink,
   ElMessage,
+  ElNotification,
   ElPagination,
   MessageConfigContext,
 } from '@element-plus/components'
+import { EVENT_CODE } from '@element-plus/constants'
 import { rAF } from '@element-plus/test-utils/tick'
 import { getStyle } from '@element-plus/utils'
 import {
@@ -24,12 +26,16 @@ import {
   useGlobalComponentSettings,
   useGlobalConfig,
 } from '../src/hooks/use-global-config'
-import ConfigProvider, { messageConfig } from '../src/config-provider'
+import ConfigProvider, {
+  messageConfig,
+  notificationConfig,
+} from '../src/config-provider'
 
 import type { ComponentPublicInstance, PropType } from 'vue'
 import type { VueWrapper } from '@vue/test-utils'
 import type { Language } from '@element-plus/locale'
 import type { ComponentSize } from '@element-plus/constants'
+import type { NotificationConfigContext } from '@element-plus/components'
 import type { ConfigProviderProps } from '../src/config-provider-props'
 
 const TestComp = defineComponent({
@@ -432,6 +438,218 @@ describe('config-provider', () => {
       const classList = messages[0].classList
       expect(classList.contains('is-left')).toBe(true)
       expect(classList.contains('is-bottom')).toBe(true)
+    })
+  })
+
+  describe('notification-config', () => {
+    afterEach(async () => {
+      ElNotification.closeAll()
+      await rAF()
+      await nextTick()
+      Object.keys(notificationConfig).forEach(
+        (key) =>
+          (notificationConfig[key as keyof NotificationConfigContext] =
+            undefined)
+      )
+    })
+
+    it('global notification options take effect', async () => {
+      vi.useFakeTimers()
+      const wrapper = mount(() => {
+        const config = reactive<NotificationConfigContext>({
+          position: 'bottom-left',
+          offset: 200,
+          showClose: false,
+          progress: true,
+          duration: 1000,
+          pauseOnHover: false,
+          closeOnPressEscape: false,
+          pauseOnKeydown: false,
+        })
+        const open = () => {
+          ElNotification({
+            message: 'this is a notification.',
+          })
+        }
+        return (
+          <ConfigProvider notification={config}>
+            <ElButton onClick={open}>open</ElButton>
+          </ConfigProvider>
+        )
+      })
+
+      try {
+        await nextTick()
+        await wrapper.find('.el-button').trigger('click')
+        await nextTick()
+
+        const element = document.querySelector<HTMLElement>('.el-notification')!
+        expect(element).not.toBeNull()
+        expect(element.classList.contains('left')).toBe(true)
+        expect(element.style.bottom).toBe('216px')
+        expect(document.querySelector('.el-notification__closeBtn')).toBeNull()
+        expect(
+          document.querySelector('.el-notification__progress')
+        ).not.toBeNull()
+
+        document.dispatchEvent(
+          new KeyboardEvent('keydown', { code: EVENT_CODE.esc })
+        )
+        await nextTick()
+        expect(document.querySelector('.el-notification')).not.toBeNull()
+
+        document.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            code: EVENT_CODE.backspace,
+            bubbles: true,
+          })
+        )
+        vi.advanceTimersByTime(1000)
+        await nextTick()
+        vi.runAllTimers()
+        await nextTick()
+        expect(document.querySelector('.el-notification')).toBeNull()
+      } finally {
+        ElNotification.closeAll()
+        await nextTick()
+        vi.runAllTimers()
+        await nextTick()
+        wrapper.unmount()
+        vi.useRealTimers()
+      }
+    })
+
+    it('per-call options override global notification config including falsy values', async () => {
+      vi.useFakeTimers()
+      const onClose = vi.fn()
+      const wrapper = mount(() => {
+        const config = reactive<NotificationConfigContext>({
+          closeOnPressEscape: false,
+          pauseOnKeydown: false,
+          showClose: false,
+          offset: 200,
+          duration: 1000,
+          progress: true,
+        })
+        const open = () => {
+          ElNotification({
+            message: 'override notification',
+            closeOnPressEscape: true,
+            showClose: true,
+            offset: 0,
+            duration: 0,
+            progress: false,
+            onClose,
+          })
+        }
+        return (
+          <ConfigProvider notification={config}>
+            <ElButton onClick={open}>open</ElButton>
+          </ConfigProvider>
+        )
+      })
+
+      try {
+        await nextTick()
+        await wrapper.find('.el-button').trigger('click')
+        await nextTick()
+
+        const element = document.querySelector<HTMLElement>('.el-notification')!
+        expect(element.style.top).toBe('16px')
+        expect(
+          document.querySelector('.el-notification__closeBtn')
+        ).not.toBeNull()
+        expect(document.querySelector('.el-notification__progress')).toBeNull()
+
+        document.dispatchEvent(
+          new KeyboardEvent('keydown', { code: EVENT_CODE.esc })
+        )
+        await nextTick()
+        expect(onClose).toHaveBeenCalledTimes(1)
+      } finally {
+        ElNotification.closeAll()
+        await nextTick()
+        vi.runAllTimers()
+        await nextTick()
+        wrapper.unmount()
+        vi.useRealTimers()
+      }
+    })
+
+    it('provide global notification config', async () => {
+      const open = () => {
+        ElNotification({
+          message: 'this is a notification.',
+          duration: 0,
+        })
+      }
+      const TestComponent = defineComponent({
+        setup() {
+          provideGlobalConfig({
+            notification: {
+              position: 'bottom-left',
+              showClose: false,
+            },
+          })
+        },
+        render: () => (
+          <ConfigProvider>
+            <ElButton onClick={open}>open</ElButton>
+          </ConfigProvider>
+        ),
+      })
+      const wrapper = mount(() => <TestComponent />)
+
+      await rAF()
+      await wrapper.find('.el-button').trigger('click')
+      await nextTick()
+      const element = document.querySelector<HTMLElement>('.el-notification')!
+      expect(element).not.toBeNull()
+      expect(element.classList.contains('left')).toBe(true)
+      expect(element.style.bottom).toBe('16px')
+      expect(document.querySelector('.el-notification__closeBtn')).toBeNull()
+      wrapper.unmount()
+    })
+
+    it('multiple config-provider notification config override and cleanup', async () => {
+      const outerConfig = reactive<NotificationConfigContext>({
+        offset: 100,
+        showClose: false,
+      })
+      const innerConfig = ref<NotificationConfigContext | undefined>({
+        offset: 200,
+        position: 'bottom-left',
+      })
+      const open = () => {
+        ElNotification({
+          message: 'this is a notification.',
+          duration: 0,
+        })
+      }
+
+      const wrapper = mount(() => (
+        <ConfigProvider notification={outerConfig}>
+          <ConfigProvider notification={innerConfig.value}>
+            <ElButton onClick={open}>open</ElButton>
+          </ConfigProvider>
+        </ConfigProvider>
+      ))
+
+      await rAF()
+      await wrapper.find('.el-button').trigger('click')
+      await nextTick()
+      const element = document.querySelector<HTMLElement>('.el-notification')!
+      expect(element).not.toBeNull()
+      expect(element.classList.contains('left')).toBe(true)
+      expect(element.style.bottom).toBe('216px')
+      expect(document.querySelector('.el-notification__closeBtn')).toBeNull()
+
+      // Removing inner notification prop restores outer offset while clearing inner position
+      innerConfig.value = undefined
+      await nextTick()
+      expect(notificationConfig.offset).toBe(100)
+      expect(notificationConfig.position).toBeUndefined()
+      wrapper.unmount()
     })
   })
 

@@ -7,6 +7,7 @@ import type { ButtonConfigContext } from '@element-plus/components/button'
 import type { CardConfigContext } from '@element-plus/components/card'
 import type { DialogConfigContext } from '@element-plus/components/dialog'
 import type { MessageConfigContext } from '@element-plus/components/message'
+import type { NotificationConfigContext } from '@element-plus/components/notification'
 import type { LinkConfigContext } from '@element-plus/components/link'
 import type { TableConfigContext } from '@element-plus/components/table'
 
@@ -75,6 +76,12 @@ export const configProviderProps = buildProps({
    */
   message: {
     type: definePropType<MessageConfigContext>(Object),
+  },
+  /**
+   * @description notification related configuration, [see the following table](https://element-plus.org/en-US/component/config-provider.html#notification-attribute)
+   */
+  notification: {
+    type: definePropType<NotificationConfigContext>(Object),
   },
   /**
    * @description global Initial zIndex

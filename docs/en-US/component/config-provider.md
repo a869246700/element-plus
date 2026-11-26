@@ -57,6 +57,14 @@ config-provider/message
 
 :::
 
+## Notification Configurations ^(2.14.9)
+
+:::demo
+
+config-provider/notification
+
+:::
+
 ## Empty Values Configurations ^(2.7.0)
 
 <details>
@@ -111,6 +119,7 @@ In this section, you can learn how to use Config Provider to provide experimenta
 | link                    | link related configuration, [see the following table](#link-attribute)                                                                                                 | ^[object]`{type?: string, underline?: boolean \| string}`                                                                                                                                                                                                      | see the following table                                                                |
 | dialog ^(2.10.7)        | dialog related configuration, [see the following table](#dialog-attribute)                                                                                             | ^[object]`{alignCenter?: boolean, draggable?: boolean, overflow?: boolean, transition?: DialogTransition}`                                                                                                                                                     | see the following table                                                                |
 | message                 | message related configuration, [see the following table](#message-attribute)                                                                                           | ^[object]`{max?: number}`                                                                                                                                                                                                                                      | see the following table                                                                |
+| notification ^(2.14.9)  | notification related configuration, [see the following table](#notification-attribute)                                                                                 | ^[object]`NotificationConfigContext`                                                                                                                                                                                                                           | see the following table                                                                |
 | experimental-features   | features at experimental stage to be added, all features are default to be set to false                                                                                | ^[object]                                                                                                                                                                                                                                                      | —                                                                                      |
 | empty-values ^(2.7.0)   | global empty values of components                                                                                                                                      | ^[array]                                                                                                                                                                                                                                                       | —                                                                                      |
 | value-on-clear ^(2.7.0) | global clear return value                                                                                                                                              | ^[string] / ^[number] / ^[boolean] / ^[Function]                                                                                                                                                                                                               | —                                                                                      |
@@ -160,6 +169,19 @@ In this section, you can learn how to use Config Provider to provide experimenta
 | offset ^(2.8.2)     | set the distance to the top of viewport                                        | ^[number]                                                                                  | —       |
 | plain ^(2.9.11)     | whether message is plain                                                       | ^[boolean]                                                                                 | —       |
 | placement ^(2.11.0) | message placement position                                                     | ^[enum]`'top' \| 'top-left' \| 'top-right' \| 'bottom' \| 'bottom-left' \| 'bottom-right'` | —       |
+
+### Notification Attribute ^(2.14.9)
+
+| Attribute          | Description                                                                             | Type                                                                  | Default |
+| ------------------ | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------- |
+| duration           | duration before close. It will not automatically close if set 0                         | ^[number]                                                             | —       |
+| position           | custom position                                                                         | ^[enum]`'top-right' \| 'top-left' \| 'bottom-right' \| 'bottom-left'` | —       |
+| offset             | offset from the edge of the screen                                                      | ^[number]                                                             | —       |
+| showClose          | whether to show a close button                                                          | ^[boolean]                                                            | —       |
+| progress           | progress bar indicating auto-close countdown                                            | ^[boolean] / ^[object]                                                | —       |
+| pauseOnHover       | whether to pause the timer when hovering over the notification                          | ^[boolean]                                                            | —       |
+| closeOnPressEscape | whether the Notification can be closed by pressing ESC                                  | ^[boolean]                                                            | —       |
+| pauseOnKeydown     | whether to pause the timer when pressing Delete or Backspace (and resume on other keys) | ^[boolean]                                                            | —       |
 
 ### Table Attribute ^(2.13.3)
 

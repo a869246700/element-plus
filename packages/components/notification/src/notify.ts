@@ -7,12 +7,15 @@ import {
   isString,
   isUndefined,
 } from '@element-plus/utils'
+import { notificationConfig } from '@element-plus/components/config-provider'
 import NotificationConstructor from './notification.vue'
 import { notificationTypes } from './notification'
 
 import type { VNode } from 'vue'
 import type {
+  NotificationConfigContext,
   NotificationExposed,
+  NotificationOptions,
   NotificationPosition,
   NotificationProps,
   NotificationQueue,
@@ -32,6 +35,27 @@ const notifications: Record<NotificationPosition, NotificationQueue> = {
 const GAP_SIZE = 16
 let seed = 1
 
+const GLOBAL_CONFIG_KEYS: (keyof NotificationConfigContext)[] = [
+  'duration',
+  'position',
+  'offset',
+  'showClose',
+  'progress',
+  'pauseOnHover',
+  'closeOnPressEscape',
+  'pauseOnKeydown',
+]
+
+function mergeOptions(options: NotificationOptions): NotificationOptions {
+  const merged: NotificationOptions = { ...options }
+  for (const key of GLOBAL_CONFIG_KEYS) {
+    if (isUndefined(merged[key]) && !isUndefined(notificationConfig[key])) {
+      ;(merged as Record<string, any>)[key] = notificationConfig[key]
+    }
+  }
+  return merged
+}
+
 const notify: NotifyFn & Partial<Notify> = function (options = {}, context) {
   if (!isClient) return { close: () => undefined }
 
@@ -39,18 +63,30 @@ const notify: NotifyFn & Partial<Notify> = function (options = {}, context) {
     options = { message: options }
   }
 
-  const position = options.position || 'top-right'
+  const mergedOptions = mergeOptions(options)
 
-  let verticalOffset = options.offset || 0
+  const rawPosition = mergedOptions.position || 'top-right'
+  let position: NotificationPosition = 'top-right'
+  if (Object.prototype.hasOwnProperty.call(notifications, rawPosition)) {
+    position = rawPosition
+  } else {
+    debugWarn(
+      'ElNotification',
+      `Invalid position: ${rawPosition}. Falling back to 'top-right'.`
+    )
+  }
+
+  let verticalOffset = mergedOptions.offset ?? 0
   notifications[position].forEach(({ vm }) => {
     verticalOffset += (vm.el?.offsetHeight || 0) + GAP_SIZE
   })
   verticalOffset += GAP_SIZE
 
   const id = `notification_${seed++}`
-  const userOnClose = options.onClose
+  const userOnClose = mergedOptions.onClose
   const props: Partial<NotificationProps> = {
-    ...options,
+    ...mergedOptions,
+    position,
     offset: verticalOffset,
     id,
     onClose: () => {
@@ -59,10 +95,10 @@ const notify: NotifyFn & Partial<Notify> = function (options = {}, context) {
   }
 
   let appendTo: HTMLElement | null = document.body
-  if (isElement(options.appendTo)) {
-    appendTo = options.appendTo
-  } else if (isString(options.appendTo)) {
-    appendTo = document.querySelector(options.appendTo)
+  if (isElement(mergedOptions.appendTo)) {
+    appendTo = mergedOptions.appendTo
+  } else if (isString(mergedOptions.appendTo)) {
+    appendTo = document.querySelector(mergedOptions.appendTo)
   }
 
   // should fallback to default value with a warning
@@ -169,11 +205,24 @@ export function closeAll(): void {
   }
 }
 
-export function updateOffsets(position: NotificationPosition = 'top-right') {
-  let verticalOffset =
-    notifications[position][0]?.vm.component?.props?.offset || 0
+export function updateOffsets(position?: NotificationPosition) {
+  const resolvedPosition =
+    position ??
+    (notificationConfig.position &&
+    Object.prototype.hasOwnProperty.call(
+      notifications,
+      notificationConfig.position
+    )
+      ? notificationConfig.position
+      : 'top-right')
+  if (!Object.prototype.hasOwnProperty.call(notifications, resolvedPosition)) {
+    return
+  }
 
-  for (const { vm } of notifications[position]) {
+  let verticalOffset =
+    notifications[resolvedPosition][0]?.vm.component?.props?.offset || 0
+
+  for (const { vm } of notifications[resolvedPosition]) {
     vm.component!.props.offset = verticalOffset
     verticalOffset += (vm.el?.offsetHeight || 0) + GAP_SIZE
   }

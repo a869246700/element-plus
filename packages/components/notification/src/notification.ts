@@ -107,6 +107,17 @@ export interface NotificationProps {
   pauseOnKeydown?: boolean
 }
 
+export interface NotificationConfigContext {
+  duration?: NotificationProps['duration']
+  position?: NotificationProps['position']
+  offset?: NotificationProps['offset']
+  showClose?: NotificationProps['showClose']
+  progress?: NotificationProps['progress']
+  pauseOnHover?: NotificationProps['pauseOnHover']
+  closeOnPressEscape?: NotificationProps['closeOnPressEscape']
+  pauseOnKeydown?: NotificationProps['pauseOnKeydown']
+}
+
 /**
  * @deprecated Removed after 3.0.0, Use `NotificationProps` instead.
  */
